@@ -1,76 +1,81 @@
-# ERPNext v16 一键安装脚本
+# ERPNext WSL 安装脚本
 
-> 适用系统：**Ubuntu 24.04 LTS（WSL2）**
-> ERPNext v16「Sweet Sixteen」- 性能最强、最稳定版本
+> 适用系统：**Ubuntu 22.04 / 24.04 LTS（WSL2）**
+> 提供两种部署方案，按需选择
 
 ---
 
-## 🚀 一键安装
+## 🚀 方案一：Docker 部署（推荐）
+
+> ✅ 支持 Ubuntu 22.04 和 24.04 | 无需 Docker Desktop | 最简单
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/a83986475/erpnext-wsl-install/main/docker-install.sh)
+```
+
+安装完成后访问：`http://localhost:8080`
+用户名：`Administrator` | 密码：`admin`
+
+### Docker 常用命令
+
+```bash
+cd ~/frappe_docker
+
+# 启动
+docker compose -f pwd.yml up -d
+
+# 停止
+docker compose -f pwd.yml down
+
+# 查看日志
+docker compose -f pwd.yml logs -f
+
+# 重启
+docker compose -f pwd.yml restart
+```
+
+---
+
+## 🔧 方案二：原生安装（开发者）
+
+> ⚠️ 需要 Ubuntu 24.04 LTS | 适合需要二次开发的场景
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/a83986475/erpnext-wsl-install/main/install.sh)
 ```
 
----
-
-## ⚠️ 系统要求（必读）
-
-| 项目 | 要求 |
-|------|------|
-| 操作系统 | **Ubuntu 24.04 LTS**（v16 不支持 22.04） |
-| Python | **3.14+** |
-| Node.js | **24** |
-| 内存 | 4GB（推荐 8GB） |
-| 磁盘 | 10GB 可用空间 |
-| WSL 版本 | WSL2 |
-
-### 如果你是 Ubuntu 22.04，需要先升级：
-
-```powershell
-# PowerShell（管理员）中运行：
-wsl --unregister Ubuntu
-wsl --install Ubuntu-24.04
-```
-
----
-
-## 📋 安装步骤说明
-
-| 步骤 | 内容 |
-|------|------|
-| 1 | 更新系统 |
-| 2 | 安装基础依赖（git, redis, mariadb...） |
-| 3 | 安装 **Python 3.14**（通过 deadsnakes PPA） |
-| 4 | 安装 **Node.js 24**（通过 NodeSource） |
-| 5 | 安装 Yarn |
-| 6 | 安装 Bench CLI（自动修复 PATH） |
-| 7 | 初始化 Bench（**frappe version-16**） |
-| 8 | 配置 MariaDB（UTF8MB4） |
-| 9 | 设置 MariaDB root 密码 + **修复 1698 认证问题** |
-| 10 | 下载 **ERPNext v16** |
-| 11 | 输入管理员密码 |
-| 12 | 创建站点 mysite.localhost |
-| 13 | 安装 ERPNext 应用 + 开发者模式 |
-
----
-
-## ✅ 安装完成后
-
+安装完成后：
 ```bash
-# 进入目录
-cd ~/frappe-bench
-
-# 启动服务
-bench start
+cd ~/frappe-bench && bench start
 ```
 
-然后在 **Windows 浏览器** 中访问：
+访问：`http://localhost:8000`
+用户名：`Administrator` | 密码：安装时设置
 
-```
-http://localhost:8000
-用户名：Administrator
-密码：你设置的密码（默认 admin）
-```
+---
+
+## 📊 两种方案对比
+
+| 项目 | 🐳 Docker 方案 | 🔧 原生安装 |
+|------|--------------|------------|
+| Ubuntu 要求 | **22.04 或 24.04** | 仅 24.04 |
+| 安装难度 | ⭐ 极简 | ⭐⭐⭐⭐ |
+| 安装时间 | 5-10 分钟 | 30-60 分钟 |
+| 访问端口 | 8080 | 8000 |
+| 适合场景 | 快速使用、生产 | 开发、定制 |
+| 升级维护 | 简单 | 复杂 |
+
+---
+
+## 🖥️ 系统要求
+
+| 项目 | 最低要求 |
+|------|----------|
+| WSL 版本 | WSL2 |
+| 内存 | 4GB（推荐 8GB）|
+| 磁盘 | 10GB 可用空间 |
+| Docker 方案 | Ubuntu 22.04 或 24.04 |
+| 原生方案 | Ubuntu **24.04** |
 
 ---
 
@@ -82,44 +87,32 @@ http://localhost:8000
 
 ---
 
-## 🆚 v15 vs v16
-
-| 项目 | v15 | v16 |
-|------|-----|-----|
-| Ubuntu 要求 | 22.04+ | **24.04+** |
-| Python | 3.10+ | **3.14+** |
-| Node.js | 20 | **24** |
-| 性能 | 标准 | **2x 提升** |
-| 安全性 | 标准 | **最高** |
-
----
-
 ## ⚠️ 常见问题
 
-### `bench: command not found`
+### Docker：每次重启 WSL 需重新启动 Docker
+```bash
+sudo service docker start
+```
+> 脚本已自动写入 `~/.bashrc`，重新打开终端即可自动启动
+
+### Docker：端口 8080 被占用
+```bash
+# 修改 pwd.yml 中的端口，例如改为 8081
+sed -i 's/8080:8080/8081:8080/' ~/frappe_docker/pwd.yml
+docker compose -f ~/frappe_docker/pwd.yml up -d
+```
+
+### 原生安装：`bench: command not found`
 ```bash
 export PATH="$PATH:/usr/local/bin:$HOME/.local/bin"
 source ~/.bashrc
 ```
 
-### `1698 Access denied for user 'root'@'localhost'`
+### 原生安装：`1698 Access denied for user 'root'@'localhost'`
 ```bash
-# 修复 MariaDB root 认证方式
 sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('你的密码'); FLUSH PRIVILEGES;"
-```
-
-### MariaDB 无法启动
-```bash
-sudo systemctl restart mariadb
-sudo systemctl status mariadb
-```
-
-### Redis 无法启动
-```bash
-sudo systemctl restart redis-server
-sudo systemctl status redis-server
 ```
 
 ---
 
-> Made for WSL2 + Ubuntu 24.04 LTS | ERPNext v16 "Sweet Sixteen"
+> Made for WSL2 | ERPNext v16 | Docker Engine or Native Install
